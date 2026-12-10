@@ -27,7 +27,7 @@ async function arenaAdminRequest(endpoint, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers,
-    credentials: 'include' // Sends shared .flashedu.in SSO auth cookie
+    credentials: 'include'
   });
 
   const data = await response.json().catch(() => ({}));
@@ -40,36 +40,94 @@ async function arenaAdminRequest(endpoint, options = {}) {
 }
 
 export const arenaAdminService = {
-  // Tournament overview & stats
+  // Zero-PII Arena Telemetry Stats (Command Center & Reports)
+  getArenaStats: () =>
+    arenaAdminRequest('/api/arena/battle/admin/stats', { method: 'GET' }),
+
+  // Tournament overview, config, participants & bracket
   getTournamentOverview: () =>
     arenaAdminRequest('/api/arena/tournament/overview', { method: 'GET' }),
 
-  // Seed & Generate Knockout Bracket Tree (K = 512, 256, 128...)
-  generateKnockoutBracket: () =>
-    arenaAdminRequest('/api/arena/tournament/admin/generate-bracket', { method: 'POST' }),
+  updateTournamentConfig: (payload) =>
+    arenaAdminRequest('/api/arena/tournament/admin/config', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }),
 
-  // Full Bracket matches list
+  getTournamentParticipants: () =>
+    arenaAdminRequest('/api/arena/tournament/admin/participants', { method: 'GET' }),
+
+  generateKnockoutBracket: (payload = {}) =>
+    arenaAdminRequest('/api/arena/tournament/admin/generate-bracket', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
   getTournamentBracket: () =>
     arenaAdminRequest('/api/arena/tournament/bracket', { method: 'GET' }),
 
-  // God Mode: List all matches with filters
+  // God Mode: Match listing, spectate & override
   getAllMatches: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     const endpoint = `/api/arena/battle/admin/all${query ? `?${query}` : ''}`;
     return arenaAdminRequest(endpoint, { method: 'GET' });
   },
 
-  // Match details for Live Spectate view
   getMatchDetails: (roomCode) =>
     arenaAdminRequest(`/api/arena/battle/${roomCode}`, { method: 'GET' }),
 
-  // Dispute resolution & walkover override
-  forceResolveMatch: ({ roomCode, winnerSlot, winReason = 'WALKOVER' }) =>
+  forceResolveMatch: ({ roomCode, winnerSlot, winReason = 'WALKOVER', forceOverride = true }) =>
     arenaAdminRequest('/api/arena/battle/admin/resolve', {
       method: 'POST',
-      body: JSON.stringify({ roomCode, winnerSlot, winReason })
+      body: JSON.stringify({ roomCode, winnerSlot, winReason, forceOverride })
+    }),
+
+  // Integrity Moderation & User Governance
+  getFlaggedMatches: (limit = 50) =>
+    arenaAdminRequest(`/api/arena/battle/admin/flagged?limit=${limit}`, { method: 'GET' }),
+
+  banArenaUser: (userId, payload) =>
+    arenaAdminRequest(`/api/arena/battle/admin/users/${userId}/ban`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
+  adjustUserElo: (userId, payload) =>
+    arenaAdminRequest(`/api/arena/battle/admin/users/${userId}/elo`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
+  // Arena CustomContest Governance (Hero Banner, FLASH_OFFICIAL, Rated ELO, Host Deck)
+  getAllArenaContests: () =>
+    arenaAdminRequest('/api/arena/contest/admin/all', { method: 'GET' }),
+
+  createArenaContest: (payload) =>
+    arenaAdminRequest('/api/arena/contest/create', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
+  updateArenaContestGovernance: (slug, payload) =>
+    arenaAdminRequest(`/api/arena/contest/admin/${slug}/governance`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }),
+
+  deleteArenaContest: (slug) =>
+    arenaAdminRequest(`/api/arena/contest/admin/${slug}`, { method: 'DELETE' }),
+
+  startContestStage: (slug, stageIndex) =>
+    arenaAdminRequest(`/api/arena/contest/${slug}/start-stage`, {
+      method: 'POST',
+      body: JSON.stringify({ stageIndex })
+    }),
+
+  advanceContestQualifiers: (slug, stageIndex) =>
+    arenaAdminRequest(`/api/arena/contest/${slug}/advance-qualifiers`, {
+      method: 'POST',
+      body: JSON.stringify({ stageIndex })
     })
 };
 
 export default arenaAdminService;
-

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   Trophy,
   Plus,
@@ -471,6 +471,21 @@ export function ContestsAdminPage() {
         >
           Launch Global Contest
         </Button>
+      </div>
+
+      {/* Cross-Link to Flash Arena Contest Studio Governance */}
+      <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div className="text-indigo-900">
+          <strong className="font-bold">Looking for Flash Arena 1v1 & Contest Studio Events?</strong>{" "}
+          <span className="text-indigo-700">Hero banners, FLASH_OFFICIAL tournaments, and Ranked ELO eligibility are governed in the Esports Arena deck.</span>
+        </div>
+        <Link
+          to="/super-admin/arena"
+          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold shrink-0 inline-flex items-center gap-1"
+        >
+          <span>Manage Arena Contests</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       {/* Control Strip */}

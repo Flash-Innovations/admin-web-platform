@@ -33,6 +33,7 @@ import {
   CartesianGrid
 } from "recharts";
 import { adminService } from "../../services/adminService";
+import arenaAdminService from "../../services/arenaAdminService";
 import { useNotifications } from "../../context/NotificationContext";
 import { Card } from "../../components/common/Card";
 import { Button } from "../../components/common/Button";
@@ -62,15 +63,19 @@ export function ReportsGeneratorPage() {
   // Pillar 4 Data: Brand Collaborations
   const [brandData, setBrandData] = useState(null);
 
+  // Flash Arena Esports Stats
+  const [arenaStats, setArenaStats] = useState(null);
+
   const loadAllReports = async () => {
     try {
       setLoading(true);
-      const [subsRes, finRes, invRes, colRes, brandRes] = await Promise.all([
+      const [subsRes, finRes, invRes, colRes, brandRes, arenaRes] = await Promise.all([
         adminService.getSubscriptionReports().catch(() => ({ data: null })),
         adminService.getFinancialReports({ limit: 50 }).catch(() => ({ summary: null })),
         adminService.getInvestorReports().catch(() => ({ deck: null })),
         adminService.getCollegePartnershipReports().catch(() => ({ collegeCohorts: [] })),
-        adminService.getBrandCollaborationReports().catch(() => ({ brandFactSheet: null }))
+        adminService.getBrandCollaborationReports().catch(() => ({ brandFactSheet: null })),
+        arenaAdminService.getArenaStats().catch(() => null)
       ]);
 
       if (subsRes.data) setSubsData(subsRes.data);
@@ -78,6 +83,7 @@ export function ReportsGeneratorPage() {
       if (invRes.deck) setInvestorData(invRes.deck);
       if (colRes.collegeCohorts) setCollegeData(colRes);
       if (brandRes.brandFactSheet) setBrandData(brandRes.brandFactSheet);
+      if (arenaRes?.success && arenaRes.stats) setArenaStats(arenaRes.stats);
     } catch (err) {
       console.error("Failed to load reports:", err);
       showError("Failed to generate complete report metrics");
@@ -428,7 +434,7 @@ export function ReportsGeneratorPage() {
             <Card className="p-5 border-slate-200">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
                 <Trophy className="w-4 h-4 text-amber-500" />
-                Practice Platform Engagement Depth
+                Practice & Esports Arena Engagement Depth
               </h3>
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
@@ -438,9 +444,15 @@ export function ReportsGeneratorPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
-                  <span className="text-slate-600">Average Session Length:</span>
-                  <span className="font-black text-violet-600">
-                    {investorData?.engagementDepth?.averageSessionLengthMins || "—"}
+                  <span className="text-slate-600">1v1 Arena Duels (Ranked / Casual / AI):</span>
+                  <span className="font-black text-indigo-600">
+                    {(arenaStats?.duels?.total || 0).toLocaleString()} ({arenaStats?.duels?.ranked || 0} Ranked)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+                  <span className="text-slate-600">Contest Studio Contests / Contenders:</span>
+                  <span className="font-black text-emerald-600">
+                    {arenaStats?.contests?.total || 0} Contests · {arenaStats?.contests?.totalParticipants || 0} Contenders
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">

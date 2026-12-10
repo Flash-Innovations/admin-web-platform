@@ -19,6 +19,7 @@ import {
   Plus
 } from "lucide-react";
 import { adminService } from "../../services/adminService";
+import arenaAdminService from "../../services/arenaAdminService";
 import { useNotifications } from "../../context/NotificationContext";
 import { Card, CardHeader } from "../../components/common/Card";
 import { Button } from "../../components/common/Button";
@@ -42,12 +43,20 @@ export function SuperAdminDashboard() {
     topColleges: []
   });
 
+  const [arenaStats, setArenaStats] = useState(null);
+
   const loadOverview = async () => {
     try {
       setLoading(true);
-      const res = await adminService.getOverview();
+      const [res, arenaRes] = await Promise.all([
+        adminService.getOverview(),
+        arenaAdminService.getArenaStats().catch(() => null)
+      ]);
       if (res.success && res.stats) {
         setData(res.stats);
+      }
+      if (arenaRes?.success && arenaRes.stats) {
+        setArenaStats(arenaRes.stats);
       }
     } catch (err) {
       console.error("Failed to load superadmin overview:", err);
@@ -351,7 +360,32 @@ export function SuperAdminDashboard() {
       </div>
 
       {/* Operations Quick Card */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          onClick={() => navigate("/super-admin/arena")}
+          className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white border border-indigo-500/30 cursor-pointer hover:shadow-md transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="p-3 rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <ArrowRight className="w-4 h-4 text-indigo-400 group-hover:translate-x-1 transition-transform" />
+          </div>
+          <h4 className="mt-4 text-base font-bold text-white">1v1 Esports Arena & Contest Studio</h4>
+          <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+            Real-time 1v1 matchmaking duels, Hero Contests, Anti-Cheat flags, and Tournament Waves.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold text-indigo-300">
+            <span>{arenaStats?.duels?.total || 0} Total Duels</span>
+            <span>•</span>
+            <span>{arenaStats?.contests?.total || 0} Arena Contests</span>
+            <span>•</span>
+            <span className={arenaStats?.integrity?.flaggedMatchesCount > 0 ? "text-rose-400" : "text-emerald-400"}>
+              {arenaStats?.integrity?.flaggedMatchesCount || 0} Alerts
+            </span>
+          </div>
+        </div>
+
         <div
           onClick={() => navigate("/super-admin/contests")}
           className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-white border border-amber-200/80 cursor-pointer hover:shadow-md transition-all group"
