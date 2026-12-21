@@ -44,6 +44,12 @@ export const arenaAdminService = {
   getArenaStats: () =>
     arenaAdminRequest('/api/arena/battle/admin/stats', { method: 'GET' }),
 
+  // Zero-PII Invite & Share Funnel Analytics (Duels & Contests)
+  getInviteAnalytics: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return arenaAdminRequest(`/api/arena/battle/admin/invites${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+
   // Tournament overview, config, participants & bracket
   getTournamentOverview: () =>
     arenaAdminRequest('/api/arena/tournament/overview', { method: 'GET' }),

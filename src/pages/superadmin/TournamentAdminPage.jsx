@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Swords,
   Trophy,
@@ -18,15 +19,22 @@ import {
   CheckCircle2,
   Sliders,
   ShieldAlert,
-  Activity
+  Activity,
+  Share2
 } from "lucide-react";
 import arenaAdminService from "../../services/arenaAdminService";
 import { useNotifications } from "../../context/NotificationContext";
 
 export function TournamentAdminPage() {
   const { addNotification } = useNotifications();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = ["TOURNAMENT", "CONTESTS", "INVITES", "ANTICHEAT", "DUELS"].includes(searchParams.get("tab"))
+    ? searchParams.get("tab")
+    : "TOURNAMENT";
 
-  const [activeDeckTab, setActiveDeckTab] = useState("TOURNAMENT"); // 'TOURNAMENT' | 'CONTESTS' | 'ANTICHEAT' | 'DUELS'
+  const [activeDeckTab, setActiveDeckTab] = useState(initialTab); // 'TOURNAMENT' | 'CONTESTS' | 'INVITES' | 'ANTICHEAT' | 'DUELS'
+  const [inviteSubTab, setInviteSubTab] = useState("DUELS"); // 'DUELS' | 'CONTESTS'
+  const [inviteAnalytics, setInviteAnalytics] = useState(null);
   const [arenaStats, setArenaStats] = useState(null);
   const [overview, setOverview] = useState(null);
   const [matches, setMatches] = useState([]);
@@ -76,17 +84,21 @@ export function TournamentAdminPage() {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [statsRes, overviewRes, matchesRes, contestsRes, flaggedRes, duelsRes] = await Promise.allSettled([
+      const [statsRes, overviewRes, matchesRes, contestsRes, flaggedRes, duelsRes, invitesRes] = await Promise.allSettled([
         arenaAdminService.getArenaStats(),
         arenaAdminService.getTournamentOverview(),
         arenaAdminService.getAllMatches({ matchType: "TOURNAMENT", roundNumber: selectedWaveRound, limit: 300 }),
         arenaAdminService.getAllArenaContests(),
         arenaAdminService.getFlaggedMatches(60),
-        arenaAdminService.getAllMatches({ limit: 100 })
+        arenaAdminService.getAllMatches({ limit: 100 }),
+        arenaAdminService.getInviteAnalytics({ limit: 100 })
       ]);
 
       if (statsRes.status === "fulfilled" && statsRes.value?.success) {
         setArenaStats(statsRes.value.stats);
+      }
+      if (invitesRes.status === "fulfilled" && invitesRes.value?.success) {
+        setInviteAnalytics(invitesRes.value);
       }
       if (overviewRes.status === "fulfilled" && overviewRes.value?.success) {
         const t = overviewRes.value.tournament;
@@ -479,12 +491,20 @@ export function TournamentAdminPage() {
         {[
           { key: "TOURNAMENT", label: "Flagship Waves & Bracket", count: matches.length },
           { key: "CONTESTS", label: "Arena Contests (CustomContest)", count: arenaContests.length },
+          {
+            key: "INVITES",
+            label: "Invite & Share Funnel",
+            count: (inviteAnalytics?.duels?.summary?.totalCodesCreated || 0) + (inviteAnalytics?.contests?.summary?.totalContestsCreated || 0)
+          },
           { key: "ANTICHEAT", label: "Anti-Cheat & User Bans", count: flaggedMatches.length },
           { key: "DUELS", label: "Live 1v1 Match Monitor", count: allDuels.length }
         ].map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setActiveDeckTab(tab.key)}
+            onClick={() => {
+              setActiveDeckTab(tab.key);
+              setSearchParams({ tab: tab.key });
+            }}
             className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeDeckTab === tab.key
                 ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
@@ -744,6 +764,239 @@ export function TournamentAdminPage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* TAB 2.5: ZERO-PII INVITE & SHARE FUNNEL */}
+      {activeDeckTab === "INVITES" && (
+        <div className="space-y-6">
+          <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-indigo-400 uppercase">
+                <Share2 className="w-4 h-4" />
+                <span>Zero-PII Invite & Viral Funnel Telemetry</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                Aggregate counts per invite code and contest only (no personal visitor identity is stored or exposed).
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setInviteSubTab("DUELS")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold cursor-pointer ${
+                  inviteSubTab === "DUELS"
+                    ? "bg-amber-500 text-slate-950"
+                    : "bg-slate-950 border border-slate-800 text-slate-400 hover:text-white"
+                }`}
+              >
+                1v1 Duel Invites ({inviteAnalytics?.duels?.summary?.totalCodesCreated || 0})
+              </button>
+              <button
+                onClick={() => setInviteSubTab("CONTESTS")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold cursor-pointer ${
+                  inviteSubTab === "CONTESTS"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-950 border border-slate-800 text-slate-400 hover:text-white"
+                }`}
+              >
+                Contest Studio Links ({inviteAnalytics?.contests?.summary?.totalContestsCreated || 0})
+              </button>
+            </div>
+          </div>
+
+          {inviteSubTab === "DUELS" && (() => {
+            const sum = inviteAnalytics?.duels?.summary || {};
+            const rows = (inviteAnalytics?.duels?.rows || []).filter(r =>
+              !searchQuery.trim() ||
+              r.roomCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              (r.gameMode || "").toLowerCase().includes(searchQuery.toLowerCase())
+            );
+            return (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Invite Codes Made</span>
+                    <div className="text-2xl font-black text-white mt-1">{sum.totalCodesCreated || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">{sum.totalCodesShared || 0} Shared by Host</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Share Actions</span>
+                    <div className="text-2xl font-black text-emerald-400 mt-1">{sum.totalShareActions || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">WA: {sum.whatsappShares || 0} · Copy: {sum.copyShares || 0}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Invite Link Clicks</span>
+                    <div className="text-2xl font-black text-indigo-400 mt-1">{sum.totalLinkClicks || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">Unique Opens: {sum.totalUniqueOpens || 0}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Joined From Invite</span>
+                    <div className="text-2xl font-black text-amber-400 mt-1">{sum.totalJoined || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">Checked In: {sum.totalCheckedIn || 0} · Extra Visits: {sum.totalExtraVisitors || 0}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Click-to-Join Rate</span>
+                    <div className="text-2xl font-black text-white mt-1">{sum.clickToJoinRate || 0}%</div>
+                    <div className="text-[11px] font-mono text-slate-400">Create-to-Join: {sum.createToJoinRate || 0}%</div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <input
+                      type="text"
+                      placeholder="Filter by Invite Code..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <tr>
+                        <th className="py-3 px-4">Invite Code</th>
+                        <th className="py-3 px-4">Format</th>
+                        <th className="py-3 px-4">Shared (WA / Copy)</th>
+                        <th className="py-3 px-4">Link Clicks</th>
+                        <th className="py-3 px-4">Unique Opens</th>
+                        <th className="py-3 px-4">Code Entries</th>
+                        <th className="py-3 px-4">Joined</th>
+                        <th className="py-3 px-4">Extra Visitors</th>
+                        <th className="py-3 px-4">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70">
+                      {rows.length === 0 ? (
+                        <tr>
+                          <td colSpan="9" className="py-8 text-center text-slate-500">
+                            No Create Duel invite codes recorded yet.
+                          </td>
+                        </tr>
+                      ) : rows.map((r) => (
+                        <tr key={r.roomCode} className="hover:bg-slate-800/30">
+                          <td className="py-3 px-4 font-bold text-amber-400">{r.roomCode}</td>
+                          <td className="py-3 px-4 text-slate-300">{r.gameMode} · {r.queueType}</td>
+                          <td className="py-3 px-4 text-slate-300">{r.sharedCount} ({r.whatsappShares} / {r.copyShares})</td>
+                          <td className="py-3 px-4 text-indigo-400 font-bold">{r.linkClicks}</td>
+                          <td className="py-3 px-4 text-white font-bold">{r.uniqueOpens}</td>
+                          <td className="py-3 px-4 text-slate-300">{r.codeEntries}</td>
+                          <td className="py-3 px-4">
+                            {r.joinedAsPlayer ? (
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px]">
+                                YES ({r.joinedVia}){r.checkedInFromInvite ? " · Ready" : ""}
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">NO</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-slate-300">{r.extraVisitorsAfterFull}</td>
+                          <td className="py-3 px-4 text-slate-400">{r.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
+          {inviteSubTab === "CONTESTS" && (() => {
+            const sum = inviteAnalytics?.contests?.summary || {};
+            const rows = (inviteAnalytics?.contests?.rows || []).filter(r =>
+              !searchQuery.trim() ||
+              (r.title || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+              (r.slug || "").toLowerCase().includes(searchQuery.toLowerCase())
+            );
+            return (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Contests Created</span>
+                    <div className="text-2xl font-black text-white mt-1">{sum.totalContestsCreated || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">{sum.totalContestsShared || 0} Shared</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Share Actions</span>
+                    <div className="text-2xl font-black text-emerald-400 mt-1">{sum.totalShareActions || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">WA: {sum.whatsappShares || 0} · Copy: {sum.copyShares || 0}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Invite Link Clicks</span>
+                    <div className="text-2xl font-black text-indigo-400 mt-1">{sum.totalLinkClicks || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">Unique Opens: {sum.totalUniqueOpens || 0}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Joined From Invite</span>
+                    <div className="text-2xl font-black text-amber-400 mt-1">{sum.totalJoinedViaInvite || 0}</div>
+                    <div className="text-[11px] font-mono text-slate-400">Total Non-Creator Joins: {sum.totalJoined || 0}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">Invite Conversion</span>
+                    <div className="text-2xl font-black text-white mt-1">{sum.clickToJoinRate || 0}%</div>
+                    <div className="text-[11px] font-mono text-slate-400">Click-to-Register</div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <input
+                      type="text"
+                      placeholder="Filter by Contest Title or Slug..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <tr>
+                        <th className="py-3 px-4">Contest Title / Slug</th>
+                        <th className="py-3 px-4">Tier</th>
+                        <th className="py-3 px-4">Shared (WA / Copy)</th>
+                        <th className="py-3 px-4">Link Clicks</th>
+                        <th className="py-3 px-4">Unique Opens</th>
+                        <th className="py-3 px-4">Invite Joins</th>
+                        <th className="py-3 px-4">Total Registered</th>
+                        <th className="py-3 px-4">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70">
+                      {rows.length === 0 ? (
+                        <tr>
+                          <td colSpan="8" className="py-8 text-center text-slate-500">
+                            No Contest Studio contests recorded yet.
+                          </td>
+                        </tr>
+                      ) : rows.map((c) => (
+                        <tr key={c.slug} className="hover:bg-slate-800/30">
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-white">{c.title}</div>
+                            <div className="text-[10px] text-slate-400">{c.slug}</div>
+                          </td>
+                          <td className="py-3 px-4 text-indigo-300">{c.organizerType}</td>
+                          <td className="py-3 px-4 text-slate-300">{c.sharedCount} ({c.whatsappShares} / {c.copyShares})</td>
+                          <td className="py-3 px-4 text-indigo-400 font-bold">{c.linkClicks}</td>
+                          <td className="py-3 px-4 text-white font-bold">{c.uniqueOpens}</td>
+                          <td className="py-3 px-4 text-amber-400 font-bold">{c.joinedViaInviteCount}</td>
+                          <td className="py-3 px-4 text-emerald-400 font-bold">{c.participantCount}</td>
+                          <td className="py-3 px-4 text-slate-400">{c.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

@@ -384,6 +384,18 @@ export function SuperAdminDashboard() {
               {arenaStats?.integrity?.flaggedMatchesCount || 0} Alerts
             </span>
           </div>
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate("/super-admin/arena?tab=INVITES");
+            }}
+            className="mt-3 pt-2.5 border-t border-indigo-500/20 flex items-center justify-between text-[11px] font-mono text-amber-300 hover:text-amber-200"
+          >
+            <span>
+              Invites: {(arenaStats?.invites?.duelCodesCreated || 0) + (arenaStats?.invites?.contestsCreated || 0)} Created · {(arenaStats?.invites?.duelLinkClicks || 0) + (arenaStats?.invites?.contestLinkClicks || 0)} Clicks · {(arenaStats?.invites?.duelJoined || 0) + (arenaStats?.invites?.contestJoined || 0)} Joined
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </div>
         </div>
 
         <div
