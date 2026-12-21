@@ -18,12 +18,9 @@ const DataSecurityPage = lazyNamed(() => import("../pages/legal/DataSecurityPage
 
 // Lazy-loaded Super Admin Pages
 const SuperAdminDashboard = lazyNamed(() => import("../pages/superadmin/SuperAdminDashboard"), "SuperAdminDashboard");
-const ContestsAdminPage = lazyNamed(() => import("../pages/superadmin/ContestsAdminPage"), "ContestsAdminPage");
-const GdAdminPage = lazyNamed(() => import("../pages/superadmin/GdAdminPage"), "GdAdminPage");
 const GlobalQuestionBankPage = lazyNamed(() => import("../pages/superadmin/GlobalQuestionBankPage"), "GlobalQuestionBankPage");
 const ReportsGeneratorPage = lazyNamed(() => import("../pages/superadmin/ReportsGeneratorPage"), "ReportsGeneratorPage");
 const StoreManagementPage = lazyNamed(() => import("../pages/superadmin/StoreManagementPage"), "StoreManagementPage");
-const BetaControlPage = lazyNamed(() => import("../pages/superadmin/BetaControlPage"), "BetaControlPage");
 const TournamentAdminPage = lazyNamed(() => import("../pages/superadmin/TournamentAdminPage"), "TournamentAdminPage");
 
 import { PageSkeleton } from "../components/common/LoadingSkeleton";
@@ -54,13 +51,9 @@ export function AppRoutes() {
         {/* Direct shortcuts */}
         <Route path="/dashboard" element={<Navigate to="/super-admin/dashboard" replace />} />
         <Route path="/arena" element={<Navigate to="/super-admin/arena" replace />} />
-        <Route path="/contests" element={<Navigate to="/super-admin/contests" replace />} />
-        <Route path="/gd" element={<Navigate to="/super-admin/gd" replace />} />
         <Route path="/questions" element={<Navigate to="/super-admin/questions" replace />} />
         <Route path="/reports" element={<Navigate to="/super-admin/reports" replace />} />
         <Route path="/store" element={<Navigate to="/super-admin/store" replace />} />
-        <Route path="/beta" element={<Navigate to="/super-admin/beta" replace />} />
-        <Route path="/beta-control" element={<Navigate to="/super-admin/beta" replace />} />
         <Route path="/approvals" element={<Navigate to="/super-admin/dashboard" replace />} />
         <Route path="/institutions" element={<Navigate to="/super-admin/dashboard" replace />} />
         <Route path="/super-admin/approvals" element={<Navigate to="/super-admin/dashboard" replace />} />
@@ -70,10 +63,6 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
-            <Route path="/super-admin/beta" element={<BetaControlPage />} />
-            <Route path="/super_admin/beta" element={<BetaControlPage />} />
-            <Route path="/super-admin/contests" element={<ContestsAdminPage />} />
-            <Route path="/super-admin/gd" element={<GdAdminPage />} />
             <Route path="/super-admin/questions" element={<GlobalQuestionBankPage />} />
             <Route path="/super-admin/reports" element={<ReportsGeneratorPage />} />
             <Route path="/super-admin/store" element={<StoreManagementPage />} />
@@ -82,13 +71,12 @@ export function AppRoutes() {
             {/* Route aliases */}
             <Route path="/super_admin/dashboard" element={<SuperAdminDashboard />} />
             <Route path="/super_admin/arena" element={<TournamentAdminPage />} />
-            <Route path="/super_admin/contests" element={<ContestsAdminPage />} />
-            <Route path="/super_admin/gd" element={<GdAdminPage />} />
             <Route path="/super_admin/questions" element={<GlobalQuestionBankPage />} />
             <Route path="/super_admin/reports" element={<ReportsGeneratorPage />} />
             <Route path="/super_admin/store" element={<StoreManagementPage />} />
             <Route path="/superadmin/approvals" element={<Navigate to="/super-admin/dashboard" replace />} />
             <Route path="/super_admin/approvals" element={<Navigate to="/super-admin/dashboard" replace />} />
+            <Route path="/super-admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
             <Route path="/superadmin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
             <Route path="/super_admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
           </Route>

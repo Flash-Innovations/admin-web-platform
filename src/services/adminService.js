@@ -17,6 +17,13 @@ export const adminService = {
   },
 
   /**
+   * Super Admin Play-Console Style Acquisition & Revenue Timeseries
+   */
+  async getAnalyticsTimeseries(days = 28) {
+    return api.get(`/api/b2c/admin/analytics/timeseries?days=${days}`);
+  },
+
+  /**
    * Report Pillar 1A: Subscriptions Report (Self Usage)
    */
   async getSubscriptionReports() {

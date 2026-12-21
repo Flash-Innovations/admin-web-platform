@@ -62,43 +62,29 @@ export function TopNavbar({ onMenuClick }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Quick navigation items & actions index
+  // Quick navigation items & actions index (limited to active admin modules)
   const searchIndex = useMemo(
     () => [
       {
         id: "dash",
-        title: "Platform Overview & Pulse",
+        title: "Command Center Analytics",
         category: "Navigation",
         icon: LayoutDashboard,
         path: "/super-admin/dashboard"
       },
       {
-        id: "contests",
-        title: "Global Contests & Assessments",
+        id: "arena",
+        title: "1v1 Esports Arena & God Mode",
         category: "Navigation",
         icon: Trophy,
-        path: "/super-admin/contests"
+        path: "/super-admin/arena"
       },
       {
-        id: "new-contest",
-        title: "Launch Global Contest",
-        category: "Quick Action",
-        icon: Plus,
-        path: "/super-admin/contests?action=new"
-      },
-      {
-        id: "gd",
-        title: "GD Arena (Peer Discussions)",
-        category: "Navigation",
-        icon: MessageSquare,
-        path: "/super-admin/gd"
-      },
-      {
-        id: "new-gd",
-        title: "Schedule Official GD Session",
-        category: "Quick Action",
-        icon: Plus,
-        path: "/super-admin/gd?action=new"
+        id: "invites",
+        title: "Invite & Share Funnel Telemetry",
+        category: "Arena Analytics",
+        icon: ArrowRight,
+        path: "/super-admin/arena?tab=INVITES"
       },
       {
         id: "questions",
@@ -113,6 +99,13 @@ export function TopNavbar({ onMenuClick }) {
         category: "Quick Action",
         icon: Plus,
         path: "/super-admin/questions?action=new"
+      },
+      {
+        id: "store",
+        title: "Store & Plans Management",
+        category: "Navigation",
+        icon: CreditCard,
+        path: "/super-admin/store"
       },
       {
         id: "rep-self",
@@ -247,11 +240,11 @@ export function TopNavbar({ onMenuClick }) {
                       Search Question Bank for &ldquo;{searchQuery}&rdquo;
                     </button>
                     <button
-                      onClick={() => handleSelectResult(`/super-admin/contests?search=${encodeURIComponent(searchQuery)}`)}
+                      onClick={() => handleSelectResult("/super-admin/arena")}
                       className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-indigo-600 hover:bg-indigo-50 font-medium flex items-center gap-2 cursor-pointer"
                     >
-                      <Search className="w-3.5 h-3.5" />
-                      Search Contests for &ldquo;{searchQuery}&rdquo;
+                      <Trophy className="w-3.5 h-3.5" />
+                      Open 1v1 Esports Arena &amp; Contests
                     </button>
                   </div>
                 )}

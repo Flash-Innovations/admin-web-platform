@@ -2,15 +2,12 @@ import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
-  Trophy,
-  MessageSquare,
   BookOpen,
   FileText,
   LogOut,
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
-  ShieldAlert,
   ShoppingBag,
   Swords
 } from "lucide-react";
@@ -24,12 +21,10 @@ export function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMobileOpen
 
   const adminLinks = [
     { to: "/super-admin/dashboard", label: "Command Center", icon: LayoutDashboard },
-    { to: "/super-admin/arena", label: "1v1 Esports Arena", icon: Swords, badge: "512" },
-    { to: "/super-admin/contests", label: "Global Contests", icon: Trophy, badge: "Live" },
-    { to: "/super-admin/gd", label: "GD Arena", icon: MessageSquare },
+    { to: "/super-admin/arena", label: "1v1 Esports Arena", icon: Swords },
     { to: "/super-admin/questions", label: "Question Bank", icon: BookOpen },
-    { to: "/super-admin/store", label: "Store & Plans", icon: ShoppingBag, badge: "Commerce" },
-    { to: "/super-admin/reports", label: "4-Pillar Reports", icon: FileText, badge: "Deck" }
+    { to: "/super-admin/store", label: "Store & Plans", icon: ShoppingBag },
+    { to: "/super-admin/reports", label: "4-Pillar Reports", icon: FileText }
   ];
 
   const handleLogout = () => {

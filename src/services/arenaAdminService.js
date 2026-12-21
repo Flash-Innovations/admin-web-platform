@@ -44,6 +44,10 @@ export const arenaAdminService = {
   getArenaStats: () =>
     arenaAdminRequest('/api/arena/battle/admin/stats', { method: 'GET' }),
 
+  // Zero-PII Play-Console Style Arena Timeseries & Vitals
+  getArenaTimeseries: (days = 28) =>
+    arenaAdminRequest(`/api/arena/battle/admin/timeseries?days=${days}`, { method: 'GET' }),
+
   // Zero-PII Invite & Share Funnel Analytics (Duels & Contests)
   getInviteAnalytics: (params = {}) => {
     const query = new URLSearchParams(params).toString();
