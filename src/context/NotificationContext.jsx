@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { notificationService } from "../services/notificationService";
 import { useAuth } from "./AuthContext";
 
 const NotificationContext = createContext(null);
@@ -31,35 +30,14 @@ export function NotificationProvider({ children }) {
   }, []);
 
   const loadNotifications = useCallback(async () => {
-    if (!isAuthenticated) {
-      setNotifications([]);
-      setLoading(false);
-      return;
-    }
-    try {
-      setLoading(true);
-      const notifs = await notificationService.getNotifications();
-      const readIds = getReadIds();
-      const mapped = notifs.map((n) => ({
-        ...n,
-        read: readIds.includes(n.id)
-      }));
-      setNotifications(mapped);
-    } catch (e) {
-      console.error("Failed to load notifications:", e);
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated, getReadIds]);
+    setNotifications([]);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      loadNotifications();
-    } else {
-      setNotifications([]);
-      setLoading(false);
-    }
-  }, [isAuthenticated, loadNotifications]);
+    setNotifications([]);
+    setLoading(false);
+  }, [isAuthenticated]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

@@ -1,10 +1,15 @@
-const rawArenaUrl = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_ARENA_API_URL) || '';
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-const ARENA_API_BASE_URL = rawArenaUrl || (
-  typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:5050'
-    : 'https://arena-backend.onrender.com'
-);
+const rawArenaUrl = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_ARENA_API_URL) || '';
+const isLocalTargetInProd = !isLocalHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawArenaUrl);
+
+const ARENA_API_BASE_URL = (
+  (!rawArenaUrl || isLocalTargetInProd)
+    ? (isLocalHost ? 'http://localhost:5050' : 'https://arena-backend.onrender.com')
+    : rawArenaUrl
+).replace(/\/+$/, '');
 
 function getAuthToken() {
   try {
