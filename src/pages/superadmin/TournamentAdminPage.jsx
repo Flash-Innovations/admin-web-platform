@@ -125,6 +125,10 @@ export function TournamentAdminPage() {
       if (duelsRes.status === "fulfilled" && duelsRes.value?.success) {
         setAllDuels(duelsRes.value.matches || []);
       }
+
+      if (contestsRes.status === "rejected" && statsRes.status === "rejected") {
+        addNotification("error", contestsRes.reason?.message || "Failed to connect to Arena backend.");
+      }
     } catch (err) {
       addNotification("error", err.message || "Failed to load Arena governance data.");
     } finally {
@@ -409,7 +413,8 @@ export function TournamentAdminPage() {
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in text-slate-100">
+    <div className="min-h-screen bg-slate-950 text-slate-100 rounded-2xl border border-slate-800/80 m-3 sm:m-6 overflow-hidden">
+      <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fade-in">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
@@ -1478,6 +1483,7 @@ export function TournamentAdminPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 

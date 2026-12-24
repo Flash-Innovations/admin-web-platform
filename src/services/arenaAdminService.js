@@ -7,7 +7,7 @@ const isLocalTargetInProd = !isLocalHost && /^https?:\/\/(localhost|127\.0\.0\.1
 
 const ARENA_API_BASE_URL = (
   (!rawArenaUrl || isLocalTargetInProd)
-    ? (isLocalHost ? 'http://localhost:5050' : 'https://arena-backend.onrender.com')
+    ? (isLocalHost ? 'http://localhost:5050' : 'https://arena-backend-cemb.onrender.com')
     : rawArenaUrl
 ).replace(/\/+$/, '');
 
