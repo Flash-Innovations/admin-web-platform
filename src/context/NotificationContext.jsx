@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { useAuth } from "./AuthContext";
 
 const NotificationContext = createContext(null);
@@ -41,7 +41,7 @@ export function NotificationProvider({ children }) {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const markAsRead = (id) => {
+  const markAsRead = useCallback((id) => {
     const readIds = getReadIds();
     if (!readIds.includes(id)) {
       const updated = [...readIds, id];
@@ -50,15 +50,17 @@ export function NotificationProvider({ children }) {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
-  };
+  }, [getReadIds, saveReadIds]);
 
-  const markAllAsRead = () => {
-    const allIds = notifications.map((n) => n.id);
-    saveReadIds(allIds);
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
+  const markAllAsRead = useCallback(() => {
+    setNotifications((prev) => {
+      const allIds = prev.map((n) => n.id);
+      saveReadIds(allIds);
+      return prev.map((n) => ({ ...n, read: true }));
+    });
+  }, [saveReadIds]);
 
-  const addToast = (msgOrObj, fallbackType = "success", fallbackDuration = 4000) => {
+  const addToast = useCallback((msgOrObj, fallbackType = "success", fallbackDuration = 4000) => {
     let message = "";
     let title = "";
     let type = fallbackType;
@@ -74,49 +76,64 @@ export function NotificationProvider({ children }) {
     }
 
     const id = "toast_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
-    setToasts((prev) => [...prev, { id, title, message, type }]);
+    setToasts((prev) => [...prev.slice(-4), { id, title, message, type }]);
     if (duration > 0) {
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, duration);
     }
     return id;
-  };
+  }, []);
 
-  const removeToast = (id) => {
+  const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
 
-  const showSuccess = (message, duration = 4000) => addToast(message, "success", duration);
-  const showError = (message, duration = 5000) => addToast(message, "error", duration);
-  const showWarning = (message, duration = 4500) => addToast(message, "warning", duration);
-  const showInfo = (message, duration = 4000) => addToast(message, "info", duration);
-  const showNotification = (msgOrObj, type = "info", duration = 4000) => {
+  const showSuccess = useCallback((message, duration = 4000) => addToast(message, "success", duration), [addToast]);
+  const showError = useCallback((message, duration = 5000) => addToast(message, "error", duration), [addToast]);
+  const showWarning = useCallback((message, duration = 4500) => addToast(message, "warning", duration), [addToast]);
+  const showInfo = useCallback((message, duration = 4000) => addToast(message, "info", duration), [addToast]);
+  const showNotification = useCallback((msgOrObj, type = "info", duration = 4000) => {
     if (typeof msgOrObj === "object" && msgOrObj !== null) {
       return addToast(msgOrObj.message || String(msgOrObj), msgOrObj.type || type, msgOrObj.duration || duration);
     }
     return addToast(String(msgOrObj), type, duration);
-  };
+  }, [addToast]);
+
+  const contextValue = useMemo(() => ({
+    notifications,
+    unreadCount,
+    loading,
+    refreshNotifications: loadNotifications,
+    markAsRead,
+    markAllAsRead,
+    toasts,
+    addToast,
+    removeToast,
+    showSuccess,
+    showError,
+    showWarning,
+    showInfo,
+    showNotification
+  }), [
+    notifications,
+    unreadCount,
+    loading,
+    loadNotifications,
+    markAsRead,
+    markAllAsRead,
+    toasts,
+    addToast,
+    removeToast,
+    showSuccess,
+    showError,
+    showWarning,
+    showInfo,
+    showNotification
+  ]);
 
   return (
-    <NotificationContext.Provider
-      value={{
-        notifications,
-        unreadCount,
-        loading,
-        refreshNotifications: loadNotifications,
-        markAsRead,
-        markAllAsRead,
-        toasts,
-        addToast,
-        removeToast,
-        showSuccess,
-        showError,
-        showWarning,
-        showInfo,
-        showNotification
-      }}
-    >
+    <NotificationContext.Provider value={contextValue}>
       {children}
     </NotificationContext.Provider>
   );

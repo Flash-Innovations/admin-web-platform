@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ResponsiveContainer,
@@ -74,6 +74,8 @@ function DeltaPill({ delta }) {
 
 export function SuperAdminDashboard() {
   const { showError } = useNotifications();
+  const showErrorRef = useRef(showError);
+  showErrorRef.current = showError;
   const navigate = useNavigate();
 
   const [days, setDays] = useState(28);
@@ -101,15 +103,15 @@ export function SuperAdminDashboard() {
       setLastSyncedAt(new Date());
 
       if (!ovRes && !arenaRes) {
-        showError("Unable to load platform telemetry services.");
+        showErrorRef.current("Unable to load platform telemetry services.");
       }
     } catch (err) {
       console.error("Failed to load Play Console dashboard:", err);
-      showError("Could not connect to analytics backend.");
+      showErrorRef.current("Could not connect to analytics backend.");
     } finally {
       setLoading(false);
     }
-  }, [days, showError]);
+  }, [days]);
 
   useEffect(() => {
     loadDashboard(days);
