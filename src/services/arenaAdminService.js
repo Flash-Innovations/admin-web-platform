@@ -117,6 +117,12 @@ export const arenaAdminService = {
   getAllArenaContests: () =>
     arenaAdminRequest('/api/arena/contest/admin/all', { method: 'GET' }),
 
+  toggleSystemContestsVisibility: (visible) =>
+    arenaAdminRequest('/api/arena/contest/admin/system-visibility', {
+      method: 'PUT',
+      body: JSON.stringify({ visible })
+    }),
+
   createArenaContest: (payload) =>
     arenaAdminRequest('/api/arena/contest/create', {
       method: 'POST',

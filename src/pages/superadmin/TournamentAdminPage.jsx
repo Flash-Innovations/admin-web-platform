@@ -40,6 +40,9 @@ export function TournamentAdminPage() {
   const [matches, setMatches] = useState([]);
   const [allDuels, setAllDuels] = useState([]);
   const [arenaContests, setArenaContests] = useState([]);
+  const [systemContestsVisible, setSystemContestsVisible] = useState(true);
+  const [togglingSystemVisibility, setTogglingSystemVisibility] = useState(false);
+  const [contestOriginFilter, setContestOriginFilter] = useState("ALL"); // 'ALL' | 'SYSTEM' | 'CUSTOM'
   const [flaggedMatches, setFlaggedMatches] = useState([]);
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,6 +115,9 @@ export function TournamentAdminPage() {
       }
       if (contestsRes.status === "fulfilled" && contestsRes.value?.success) {
         setArenaContests(contestsRes.value.contests || []);
+        if (typeof contestsRes.value.systemContestsVisible === "boolean") {
+          setSystemContestsVisible(contestsRes.value.systemContestsVisible);
+        }
       }
       if (flaggedRes.status === "fulfilled" && flaggedRes.value?.success) {
         setFlaggedMatches(flaggedRes.value.matches || []);
@@ -289,6 +295,22 @@ export function TournamentAdminPage() {
       }
     } catch (err) {
       addNotification("error", err.message || "Failed to update contest.");
+    }
+  };
+
+  const handleToggleSystemContestsVisibility = async (nextVisible) => {
+    try {
+      setTogglingSystemVisibility(true);
+      const res = await arenaAdminService.toggleSystemContestsVisibility(nextVisible);
+      if (res.success) {
+        setSystemContestsVisible(Boolean(res.systemContestsVisible));
+        addNotification("success", res.message || "Updated system contests visibility.");
+        await fetchDashboardData();
+      }
+    } catch (err) {
+      addNotification("error", err.message || "Failed to toggle system contests visibility.");
+    } finally {
+      setTogglingSystemVisibility(false);
     }
   };
 
@@ -630,16 +652,91 @@ export function TournamentAdminPage() {
       )}
 
       {/* TAB 2: ARENA CONTESTS (CUSTOMCONTEST GOVERNANCE) */}
-      {activeDeckTab === "CONTESTS" && (
+      {activeDeckTab === "CONTESTS" && (() => {
+        const systemContestsList = arenaContests.filter((c) => c.isSystemAutomated);
+        const visibleSystemCount = systemContestsList.filter((c) => c.isPublic).length;
+        const displayedContests = arenaContests.filter((c) => {
+          if (contestOriginFilter === "SYSTEM") return Boolean(c.isSystemAutomated);
+          if (contestOriginFilter === "CUSTOM") return !c.isSystemAutomated;
+          return true;
+        });
+
+        return (
         <div className="space-y-4">
-          {arenaContests.length === 0 ? (
+          {/* System-Generated Contests Master Visibility Bar */}
+          <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200">
+                  System-Generated Contests Visibility
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${
+                    systemContestsVisible
+                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                      : "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                  }`}
+                >
+                  {systemContestsVisible ? "VISIBLE ON ARENA" : "HIDDEN FROM ARENA"}
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  ({visibleSystemCount}/{systemContestsList.length} live)
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Show or hide automated Daily, Weekly, and Monthly system contests on Flash Arena (also sets visibility for newly rolled-over contests).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] font-mono">
+                {[
+                  { id: "ALL", label: `All (${arenaContests.length})` },
+                  { id: "SYSTEM", label: `System (${systemContestsList.length})` },
+                  { id: "CUSTOM", label: `Custom (${arenaContests.length - systemContestsList.length})` }
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setContestOriginFilter(f.id)}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                      contestOriginFilter === f.id
+                        ? "bg-indigo-600 text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                disabled={togglingSystemVisibility}
+                onClick={() => handleToggleSystemContestsVisibility(!systemContestsVisible)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider border transition-colors cursor-pointer disabled:opacity-60 ${
+                  systemContestsVisible
+                    ? "bg-rose-500/20 hover:bg-rose-500/30 border-rose-500/50 text-rose-200"
+                    : "bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-200"
+                }`}
+              >
+                {togglingSystemVisibility
+                  ? "Updating..."
+                  : systemContestsVisible
+                    ? "Hide All System Contests"
+                    : "Show All System Contests"}
+              </button>
+            </div>
+          </div>
+
+          {displayedContests.length === 0 ? (
             <div className="p-12 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-2">
               <Trophy className="w-8 h-8 mx-auto text-slate-600" />
               <p className="text-sm font-bold text-white">No Arena Contests Found</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {arenaContests.map((c) => (
+              {displayedContests.map((c) => (
                 <div
                   key={c.id || c.slug}
                   className={`p-5 rounded-2xl bg-slate-900 border space-y-4 ${
@@ -652,6 +749,11 @@ export function TournamentAdminPage() {
                         {c.isFeaturedHero && (
                           <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-mono font-black uppercase flex items-center gap-1">
                             <Star className="w-3 h-3 fill-current" /> HERO BANNER
+                          </span>
+                        )}
+                        {c.isSystemAutomated && (
+                          <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/70 text-[10px] font-mono font-bold uppercase">
+                            SYSTEM · {(c.automationCadence || "AUTO").replace(/_/g, " ")}
                           </span>
                         )}
                         <span className="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 text-[10px] font-mono uppercase">
@@ -729,9 +831,13 @@ export function TournamentAdminPage() {
 
                     <button
                       onClick={() => handleContestGovernanceToggle(c, { isPublic: !c.isPublic })}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-300 hover:text-white cursor-pointer"
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold border cursor-pointer transition-colors ${
+                        c.isPublic
+                          ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30"
+                          : "bg-rose-500/20 border-rose-500/40 text-rose-300 hover:bg-rose-500/30"
+                      }`}
                     >
-                      {c.isPublic ? "Public" : "Hidden"}
+                      {c.isPublic ? "Visible (Public)" : "Hidden"}
                     </button>
                   </div>
 
@@ -765,7 +871,8 @@ export function TournamentAdminPage() {
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 2.5: ZERO-PII INVITE & SHARE FUNNEL */}
       {activeDeckTab === "INVITES" && (
