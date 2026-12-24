@@ -46,6 +46,7 @@ export function TournamentAdminPage() {
   const [flaggedMatches, setFlaggedMatches] = useState([]);
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [arenaBackendError, setArenaBackendError] = useState(null);
 
   const [selectedWaveRound, setSelectedWaveRound] = useState(1);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -126,10 +127,15 @@ export function TournamentAdminPage() {
         setAllDuels(duelsRes.value.matches || []);
       }
 
-      if (contestsRes.status === "rejected" && statsRes.status === "rejected") {
-        addNotification("error", contestsRes.reason?.message || "Failed to connect to Arena backend.");
+      if (contestsRes.status === "rejected" || statsRes.status === "rejected") {
+        const errMsg = contestsRes.reason?.message || statsRes.reason?.message || "Failed to connect to Arena backend.";
+        setArenaBackendError(errMsg);
+        addNotification("error", errMsg);
+      } else {
+        setArenaBackendError(null);
       }
     } catch (err) {
+      setArenaBackendError(err.message || "Failed to load Arena governance data.");
       addNotification("error", err.message || "Failed to load Arena governance data.");
     } finally {
       setLoading(false);
@@ -459,6 +465,22 @@ export function TournamentAdminPage() {
       </div>
 
       {/* Live Arena Stats Overview */}
+      {arenaBackendError && (
+        <div className="p-4 rounded-xl bg-rose-950/60 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-200">
+          <div className="flex items-center gap-2 font-mono">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>Arena Governance Connection Error: {arenaBackendError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchDashboardData}
+            className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-100 font-bold cursor-pointer self-start sm:self-center"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1.5">
           <div className="flex items-center justify-between text-xs font-mono text-slate-400">

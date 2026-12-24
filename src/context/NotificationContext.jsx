@@ -100,6 +100,13 @@ export function NotificationProvider({ children }) {
     return addToast(String(msgOrObj), type, duration);
   }, [addToast]);
 
+  const addNotification = useCallback((typeOrObj, message, duration) => {
+    if (typeof typeOrObj === "object" && typeOrObj !== null) {
+      return addToast(typeOrObj);
+    }
+    return addToast(message, typeOrObj || "info", duration);
+  }, [addToast]);
+
   const contextValue = useMemo(() => ({
     notifications,
     unreadCount,
@@ -114,7 +121,8 @@ export function NotificationProvider({ children }) {
     showError,
     showWarning,
     showInfo,
-    showNotification
+    showNotification,
+    addNotification
   }), [
     notifications,
     unreadCount,
@@ -129,7 +137,8 @@ export function NotificationProvider({ children }) {
     showError,
     showWarning,
     showInfo,
-    showNotification
+    showNotification,
+    addNotification
   ]);
 
   return (
