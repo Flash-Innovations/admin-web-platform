@@ -711,7 +711,7 @@ export function TournamentAdminPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Show or hide automated Daily, Weekly, and Monthly system contests on Flash Arena (also sets visibility for newly rolled-over contests).
+                Show or hide automated Daily and Weekly system contests on Flash Arena (deleted system contests stay deleted and will not regenerate).
               </p>
             </div>
 
